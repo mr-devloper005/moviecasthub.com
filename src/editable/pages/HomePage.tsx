@@ -1,18 +1,19 @@
 import type { Metadata } from 'next'
 import { SchemaJsonLd } from '@/components/seo/schema-jsonld'
-import { SITE_CONFIG, type TaskKey } from '@/lib/site-config'
+import { SITE_CONFIG } from '@/lib/site-config'
 import { buildPageMetadata } from '@/lib/seo'
-import { fetchHomeTaskFeed, fetchHomeTimeSections, type HomeTimeSection } from '@/lib/task-data'
-import { pagesContent } from '@/editable/content/pages.content'
-import type { SitePost } from '@/lib/site-connector'
-import {
-  EditableHomeHero,
-  EditableMagazineSplit,
-  EditableTimeCollections,
-} from '@/editable/sections/HomeSections'
-import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
 import { Ads } from '@/lib/ads'
+import { categoryName, toCard } from '@/editable/cards/card-data'
+import { FeedUnavailable } from '@/editable/components/FeedUnavailable'
+import { pagesContent } from '@/editable/content/pages.content'
+import { HOME_ARTICLES, HOME_LISTINGS, loadTaskPage, topCategories } from '@/editable/content/site-data'
+import { HomeFeed } from '@/editable/sections/HomeFeed'
+import { EditableHomeHero, EditableHomeListings } from '@/editable/sections/HomeSections'
+import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
+
 export const revalidate = 300
+
+const HOME_LISTING_CARDS = 9
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
@@ -26,21 +27,14 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-type TaskFeedItem = { task: (typeof SITE_CONFIG.tasks)[number]; posts: SitePost[] }
-
-function uniquePosts(posts: SitePost[]) {
-  return Array.from(new Map(posts.map((post) => [post.slug || post.id || post.title, post])).values())
-}
-
 export default async function HomePage() {
-  const primaryTask = (SITE_CONFIG.tasks.find((task) => task.enabled)?.key || 'article') as TaskKey
-  const primaryRoute = SITE_CONFIG.taskViews[primaryTask] || `/${primaryTask}`
-  const taskFeed: TaskFeedItem[] = await fetchHomeTaskFeed(30, { timeoutMs: 2500 })
-  const primaryPosts = uniquePosts(
-    taskFeed.find(({ task }) => task.key === primaryTask)?.posts || taskFeed.flatMap(({ posts }) => posts)
-  ).slice(0, 30)
-  const timeSections: HomeTimeSection[] = await fetchHomeTimeSections(primaryTask, { limit: 10, timeoutMs: 2500 })
+  const [articles, listings] = await Promise.all([
+    loadTaskPage('article', HOME_ARTICLES),
+    loadTaskPage('listing', HOME_LISTINGS),
+  ])
+
   const baseUrl = SITE_CONFIG.baseUrl.replace(/\/$/, '')
+  const categories = topCategories(articles.posts).map((slug) => ({ slug, name: categoryName(slug) }))
 
   return (
     <EditableSiteShell>
@@ -59,37 +53,21 @@ export default async function HomePage() {
           }}
         />
 
-        {/* Dark hero with carousel */}
-        <EditableHomeHero
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
+        <EditableHomeHero />
 
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="header" showLabel eager className="mx-auto w-full" />
+        <div className="mx-auto max-w-[1304px] px-3 pb-16 sm:px-8 sm:pb-24">
+          {articles.posts.length ? (
+            <HomeFeed cards={articles.posts.map((post) => toCard(post, 'article'))} categories={categories} />
+          ) : (
+            <FeedUnavailable retryHref="/" title="Articles can’t be loaded right now." />
+          )}
         </div>
 
-        {/* Editor's Pick + Hot Right Now */}
-        <EditableMagazineSplit
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
+        <Ads slot="header" showLabel eager className="mx-auto mb-10 w-full px-4" />
 
-        {/* Editor Verified + Writer CTA + Stats + Authors + Latest Posts */}
-        <EditableTimeCollections
-          primaryTask={primaryTask}
-          primaryRoute={primaryRoute}
-          posts={primaryPosts}
-          timeSections={timeSections}
-        />
+        <EditableHomeListings cards={listings.posts.slice(0, HOME_LISTING_CARDS).map((post) => toCard(post, 'listing'))} />
 
-        <div className="mx-auto max-w-[1280px] px-4 py-4">
-          <Ads slot="sidebar" showLabel eager className="mx-auto w-full" />
-        </div>
+        <Ads slot="sidebar" showLabel className="mx-auto my-10 w-full px-4" />
       </main>
     </EditableSiteShell>
   )

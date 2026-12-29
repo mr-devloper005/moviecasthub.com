@@ -3,175 +3,71 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, Moon, Search, X, User } from 'lucide-react'
-import { SITE_CONFIG } from '@/lib/site-config'
+import { ArrowRight, Menu, Search, X } from 'lucide-react'
 import { useEditableLocalAuthSession } from '@/editable/components/EditableLocalAuthForms'
-
-const LOGO_IMG = <img src="/favicon.png?v=20260413" alt={SITE_CONFIG.name} className="h-8 w-8 shrink-0 object-contain" />
+import { Wordmark } from '@/editable/shell/Wordmark'
+import { globalContent } from '@/editable/content/global.content'
 
 export function EditableNavbar() {
   const [open, setOpen] = useState(false)
-  const [showSearch, setShowSearch] = useState(false)
   const pathname = usePathname()
   const { session, logout } = useEditableLocalAuthSession()
-
-  const enabledTasks = SITE_CONFIG.tasks.filter((t) => t.enabled)
-  const listingTask = enabledTasks.find((t) => t.key === 'listing')
-  const articleTask = enabledTasks.find((t) => t.key === 'article')
-
-  const navLinks = [
-    { label: 'Home', href: '/' },
-    ...(articleTask ? [{ label: 'Articles', href: articleTask.route }] : []),
-    ...(listingTask ? [{ label: 'Listings', href: listingTask.route }] : []),
-    { label: 'Contact', href: '/contact' },
-    { label: 'Create', href: '/create' },
-  ]
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`))
+  const links = globalContent.nav.primaryLinks
+  const cta = globalContent.nav.actions.primary
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
-      <nav className="mx-auto flex h-[64px] w-full max-w-[1280px] items-center gap-3 px-4 sm:px-6">
-        {/* Logo */}
-        <Link href="/" className="mr-3 flex shrink-0 items-center gap-2">
-          {LOGO_IMG}
-          <span className="hidden text-[17px] font-bold tracking-tight text-gray-900 sm:block">
-            {SITE_CONFIG.name}
-          </span>
-        </Link>
+    <header className="sticky top-0 z-50 bg-[var(--editable-nav-bg)]" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+      <div className="mx-auto grid h-[72px] max-w-[1320px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+        <Wordmark />
 
-        {/* Desktop nav */}
-        <div className="hidden items-center gap-0.5 lg:flex">
-          {navLinks.map((item) => {
-            const active = item.href === '/' ? pathname === '/' : pathname === item.href || pathname.startsWith(`${item.href}/`)
-            return (
-              <Link
-                key={item.href + item.label}
-                href={item.href}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition ${
-                  active ? 'bg-gray-100 font-semibold text-gray-900' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                {item.label}
-              </Link>
-            )
-          })}
-        </div>
-
-        {/* Right side */}
-        <div className="ml-auto flex items-center gap-2">
-          {/* Search */}
-          {showSearch ? (
-            <form
-              action="/search"
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5"
-            >
-              <Search className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-              <input
-                name="q"
-                type="search"
-                placeholder="Search…"
-                autoFocus
-                className="w-32 bg-transparent text-sm outline-none"
-              />
-              <button type="button" onClick={() => setShowSearch(false)} aria-label="Close search">
-                <X className="h-3.5 w-3.5 text-gray-400" />
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowSearch(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-500 transition hover:border-gray-300 hover:text-gray-700"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden rounded border border-gray-200 bg-gray-100 px-1 py-0.5 text-[10px] font-mono leading-none sm:inline">
-                Ctrl K
-              </kbd>
-            </button>
-          )}
-
-          {/* Dark mode toggle (UI only) */}
-          <button
-            type="button"
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Toggle dark mode"
-          >
-            <Moon className="h-5 w-5" />
-          </button>
-
-          {/* User / auth */}
-          {session ? (
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Logout"
-            >
-              <User className="h-5 w-5" />
-            </button>
-          ) : (
+        <nav aria-label="Main" className="hidden items-center rounded-full bg-white px-2 lg:flex">
+          {links.map((item) => (
             <Link
-              href="/login"
-              className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
-              aria-label="Login"
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={`px-4 py-3 text-sm transition-colors ${isActive(item.href) ? 'font-medium text-[var(--slot4-page-text)]' : 'text-[var(--slot4-muted-text)] hover:text-[var(--slot4-page-text)]'}`}
             >
-              <User className="h-5 w-5" />
+              {item.label}
             </Link>
-          )}
+          ))}
+        </nav>
 
-          {/* Mobile hamburger */}
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 lg:hidden"
-            aria-label="Toggle menu"
-          >
+        <div className="flex items-center justify-end gap-1 sm:gap-2">
+          <Link href="/search" aria-label="Search" className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-white">
+            <Search className="h-[18px] w-[18px]" />
+          </Link>
+          {session ? (
+            <button type="button" onClick={logout} className="hidden h-11 px-3 text-sm text-[var(--slot4-muted-text)] hover:text-[var(--slot4-page-text)] sm:block">Log out</button>
+          ) : (
+            <Link href="/login" className="hidden h-11 items-center px-3 text-sm text-[var(--slot4-muted-text)] hover:text-[var(--slot4-page-text)] sm:flex">Log in</Link>
+          )}
+          <Link href={cta.href} className="hidden h-11 items-center gap-2 rounded-full bg-[var(--slot4-accent)] px-6 text-sm font-medium text-white transition-[filter] hover:brightness-90 sm:inline-flex">
+            <ArrowRight className="h-4 w-4" /> {cta.label}
+          </Link>
+          <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? 'Close menu' : 'Open menu'} className="flex h-11 w-11 items-center justify-center rounded-full bg-white lg:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
-      </nav>
+      </div>
 
-      {/* Mobile drawer */}
       {open ? (
-        <div className="border-t border-gray-100 bg-white px-4 py-4 lg:hidden">
-          <form
-            action="/search"
-            className="mb-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2"
-          >
-            <Search className="h-4 w-4 shrink-0 text-gray-400" />
-            <input name="q" type="search" placeholder="Search…" className="flex-1 bg-transparent text-sm outline-none" />
-          </form>
-          <div className="grid gap-0.5">
-            {[
-              ...navLinks,
-              ...(session ? [] : [{ label: 'Login', href: '/login' }]),
-            ].map((item) => {
-              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
-              return (
-                <Link
-                  key={item.href + item.label}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={`rounded px-3 py-2.5 text-sm font-medium ${
-                    active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
-            {session && (
-              <button
-                type="button"
-                onClick={() => { logout(); setOpen(false) }}
-                className="rounded px-3 py-2.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50"
-              >
-                Logout
-              </button>
-            )}
-          </div>
-        </div>
+        <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-2 top-[68px] rounded-3xl bg-white p-3 shadow-[0_24px_60px_rgba(15,40,90,0.18)] lg:hidden">
+          {links.map((item) => (
+            <Link key={item.href} href={item.href} onClick={() => setOpen(false)} aria-current={isActive(item.href) ? 'page' : undefined} className={`block rounded-2xl px-4 py-3 ${isActive(item.href) ? 'bg-[var(--slot4-accent-soft)] font-medium text-[var(--slot4-accent)]' : ''}`}>
+              {item.label}
+            </Link>
+          ))}
+          {session ? (
+            <button type="button" onClick={() => { logout(); setOpen(false) }} className="block w-full rounded-2xl px-4 py-3 text-left">Log out</button>
+          ) : (
+            <Link href="/login" onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3">Log in</Link>
+          )}
+          <Link href={cta.href} onClick={() => setOpen(false)} className="mt-2 flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--slot4-accent)] font-medium text-white">
+            <ArrowRight className="h-4 w-4" /> {cta.label}
+          </Link>
+        </nav>
       ) : null}
     </header>
   )
