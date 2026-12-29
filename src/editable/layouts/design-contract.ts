@@ -1,39 +1,39 @@
 import type { CSSProperties } from 'react'
 
 export const editableRootStyle = {
-  // Yelp-style system: clean white surfaces, signature red accent, hairline
-  // gray borders, near-black text. Flat (no gradients), generous and premium.
-  '--slot4-page-bg': '#ffffff',
-  '--slot4-page-text': '#1a1a1a',
-  '--slot4-panel-bg': '#f7f7f7',
+  // Cloud system: white rounded panels on a light grey frame, one sky-blue accent,
+  // near-black text. Sky artwork (/sky.webp) carries the listings, CTA and footer.
+  '--slot4-page-bg': '#f5f5f6',
+  '--slot4-page-text': '#17181a',
+  '--slot4-panel-bg': '#f5f5f6',
   '--slot4-surface-bg': '#ffffff',
-  '--slot4-muted-text': '#6b6b6b',
-  '--slot4-soft-muted-text': '#999999',
-  '--slot4-accent': '#d32323',
-  '--slot4-accent-fill': '#d32323',
-  '--slot4-accent-soft': '#fdecec',
+  '--slot4-muted-text': '#686c74',
+  '--slot4-soft-muted-text': '#7a7f88',
+  '--slot4-accent': '#176ff2',
+  '--slot4-accent-fill': '#176ff2',
+  '--slot4-accent-soft': '#e4efff',
   '--slot4-on-accent': '#ffffff',
-  '--slot4-dark-bg': '#1a1a1a',
+  '--slot4-dark-bg': '#17181a',
   '--slot4-dark-text': '#ffffff',
-  '--slot4-media-bg': '#eeeeee',
+  '--slot4-media-bg': '#e6ebf2',
   '--slot4-cream': '#ffffff',
-  '--slot4-warm': '#f7f7f7',
+  '--slot4-warm': '#f5f5f6',
   '--slot4-lavender': '#ffffff',
-  '--slot4-gray': '#f7f7f7',
+  '--slot4-gray': '#f5f5f6',
   '--slot4-body-gradient': 'none',
   '--editable-page-bg': '#ffffff',
-  '--editable-page-text': '#1a1a1a',
-  '--editable-container': '1500px',
-  '--editable-border': '#e6e6e6',
-  '--editable-nav-bg': '#ffffff',
-  '--editable-nav-text': '#1a1a1a',
-  '--editable-nav-active': '#d32323',
+  '--editable-page-text': '#17181a',
+  '--editable-container': '1240px',
+  '--editable-border': '#e9eaed',
+  '--editable-nav-bg': '#f5f5f6',
+  '--editable-nav-text': '#17181a',
+  '--editable-nav-active': '#176ff2',
   '--editable-nav-active-text': '#ffffff',
-  '--editable-cta-bg': '#d32323',
+  '--editable-cta-bg': '#176ff2',
   '--editable-cta-text': '#ffffff',
   '--editable-search-bg': '#ffffff',
   '--editable-footer-bg': '#ffffff',
-  '--editable-footer-text': '#1a1a1a',
+  '--editable-footer-text': '#17181a',
 } as CSSProperties
 
 export const editablePalette = {
@@ -88,9 +88,9 @@ export const editableDesignContract = {
     dark: `rounded-xl ${editablePalette.darkBg} ${editablePalette.darkText} ${editablePalette.shadowStrong}`,
   },
   button: {
-    primary: `inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--slot4-accent-fill)] px-6 py-3 text-sm font-bold tracking-[0.01em] text-[var(--slot4-on-accent)] transition duration-200 hover:brightness-95 active:scale-[0.98]`,
-    secondary: `inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--editable-border)] bg-[var(--slot4-surface-bg)] px-6 py-3 text-sm font-bold tracking-[0.01em] text-[var(--slot4-page-text)] transition duration-200 hover:border-[var(--slot4-accent)] hover:text-[var(--slot4-accent)] active:scale-[0.98]`,
-    accent: `inline-flex items-center justify-center gap-2 rounded-lg ${editablePalette.accentBg} px-6 py-3 text-sm font-bold text-[var(--slot4-on-accent)] transition duration-200 hover:brightness-95 active:scale-[0.98]`,
+    primary: `inline-flex items-center justify-center gap-2 rounded-full bg-[var(--slot4-accent-fill)] px-6 py-3 text-sm font-medium text-[var(--slot4-on-accent)] transition duration-200 hover:brightness-95 active:scale-[0.98]`,
+    secondary: `inline-flex items-center justify-center gap-2 rounded-full border border-[var(--editable-border)] bg-[var(--slot4-surface-bg)] px-6 py-3 text-sm font-medium text-[var(--slot4-page-text)] transition duration-200 hover:border-[var(--slot4-accent)] hover:text-[var(--slot4-accent)] active:scale-[0.98]`,
+    accent: `inline-flex items-center justify-center gap-2 rounded-full ${editablePalette.accentBg} px-6 py-3 text-sm font-medium text-[var(--slot4-on-accent)] transition duration-200 hover:brightness-95 active:scale-[0.98]`,
   },
   media: {
     frame: `relative overflow-hidden rounded-xl ${editablePalette.mediaBg}`,
@@ -104,9 +104,9 @@ export const editableDesignContract = {
 
 export const aiLayoutRules = [
   'Change the full site color palette in editableRootStyle first; all homepage sections consume those CSS variables.',
-  'Keep page structure in src/editable/sections/HomeSections.tsx so AI can redesign the whole home experience in one file.',
+  'Home page structure lives in src/editable/sections/HomeSections.tsx and HomeFeed.tsx.',
   'Use wide readable grids; never create skinny columns for paragraphs or cards.',
-  'Use horizontal rails for dense post browsing, like the MysteryCoder reference layout.',
+  'Keep the three-column lead (text list, large image, two image cards) in HomeFeed.tsx.',
   'Keep dynamic post fetching intact; do not replace posts with mock arrays.',
   'Use postHref() for all post links so task-specific routes keep working.',
 ] as const

@@ -3,6 +3,7 @@ import type { TaskKey } from '@/lib/site-config'
 export type TaskPageVoice = {
   eyebrow: string
   headline: string
+  accent?: string
   description: string
   filterLabel: string
   secondaryNote: string
@@ -11,12 +12,13 @@ export type TaskPageVoice = {
 
 export const taskPageVoices = {
   article: {
-    eyebrow: 'Reading desk',
-    headline: 'Long-form articles with a calmer editorial rhythm.',
-    description: 'Use this page for essays, guides, explainers, and story-led posts. The layout should feel like a publication, not a directory.',
-    filterLabel: 'Choose article topic',
-    secondaryNote: 'Reading surfaces need space, hierarchy, and fewer distractions.',
-    chips: ['Editorial pacing', 'Topic filters', 'Long-read friendly'],
+    eyebrow: 'All articles',
+    headline: 'Articles worth your',
+    accent: 'time.',
+    description: 'Guides and explainers on home, health, technology, business and more. Newest first.',
+    filterLabel: 'Choose article category',
+    secondaryNote: '',
+    chips: [],
   },
   classified: {
     eyebrow: 'Notice board',
@@ -52,11 +54,12 @@ export const taskPageVoices = {
   },
   listing: {
     eyebrow: 'Business directory',
-    headline: 'Business listings built for discovery and comparison.',
-    description: 'Listing pages should behave like a directory with trust cues, metadata, and a practical search rhythm.',
-    filterLabel: 'Filter business category',
-    secondaryNote: 'Prioritize comparison, location, and direct action paths.',
-    chips: ['Directory', 'Compare', 'Business discovery'],
+    headline: 'Find the right',
+    accent: 'business.',
+    description: 'Open a listing for the address, phone number, website and map.',
+    filterLabel: 'Choose business category',
+    secondaryNote: '',
+    chips: [],
   },
   image: {
     eyebrow: 'Visual gallery',

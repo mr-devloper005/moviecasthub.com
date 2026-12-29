@@ -1,14 +1,21 @@
 import Link from 'next/link'
-import { ArrowUpRight, BriefcaseBusiness, ChevronDown, Download, FileText, Globe, MapPin, Phone, Search, UserRound } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Download, FileText, Globe, LayoutGrid, MapPin, Search, UserRound } from 'lucide-react'
 import { buildTaskMetadata } from '@/lib/seo'
 import { CATEGORY_OPTIONS, normalizeCategory } from '@/lib/categories'
-import { fetchPaginatedTaskPosts, buildPostUrl } from '@/lib/task-data'
+import { buildPostUrl } from '@/lib/task-data'
 import { getTaskConfig, type TaskKey } from '@/lib/site-config'
-import type { SiteFeedPagination, SitePost } from '@/lib/site-connector'
+import type { SitePost } from '@/lib/site-connector'
 import { taskPageMetadata } from '@/config/site.content'
-import { taskPageVoices } from '@/editable/content/task-pages.content'
+import { taskPageVoices, type TaskPageVoice } from '@/editable/content/task-pages.content'
 import { EditableSiteShell } from '@/editable/shell/EditableSiteShell'
-import { getTaskTheme, taskThemeStyle } from '@/editable/theme/task-themes'
+import { taskThemeStyle } from '@/editable/theme/task-themes'
+import { categoryName, toCard } from '@/editable/cards/card-data'
+import { ArticleCard, ListingCard } from '@/editable/cards/FeedCards'
+import { FeedUnavailable } from '@/editable/components/FeedUnavailable'
+import { HOME_ARTICLES, HOME_LISTINGS, loadTaskPage, topCategories, type TaskPage } from '@/editable/content/site-data'
+import { CategoryIcon } from '@/editable/sections/category-icons'
+import { PageIntro } from '@/editable/sections/PageIntro'
+import { tabBarClass, tabClass } from '@/editable/sections/tab-styles'
 
 export const revalidate = 3
 
@@ -70,8 +77,8 @@ function pageHref(basePath: string, category: string, page: number) {
 }
 
 const taskGrid: Record<TaskKey, string> = {
-  article: 'grid gap-7 md:grid-cols-2 xl:grid-cols-3',
-  listing: 'grid gap-5 xl:grid-cols-2',
+  article: 'grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3',
+  listing: 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3',
   classified: 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3',
   image: 'columns-1 gap-5 [column-fill:_balance] sm:columns-2 xl:columns-3',
   sbm: 'grid gap-5 md:grid-cols-2 xl:grid-cols-3',
@@ -95,82 +102,82 @@ export async function EditableTaskArchiveRoute({
   const page = Math.max(1, Math.floor(Number(resolved.page) || 1))
   const category = resolved.category ? normalizeCategory(resolved.category) : 'all'
   const taskConfig = getTaskConfig(task)
-  const { posts, pagination } = await fetchPaginatedTaskPosts(task, { page, limit: 24, category })
-  return <TaskArchiveView task={task} posts={posts} pagination={pagination} category={category} basePath={basePath || taskConfig?.route || `/${task}`} />
+  const [{ posts, pagination, failed }, recent] = await Promise.all([
+    loadTaskPage(task, 24, page, category),
+    loadTaskPage(task, task === 'listing' ? HOME_LISTINGS : HOME_ARTICLES),
+  ])
+  return (
+    <TaskArchiveView
+      task={task}
+      posts={posts}
+      pagination={pagination}
+      failed={failed}
+      category={category}
+      tabs={topCategories(recent.posts, 6)}
+      basePath={taskConfig?.route || basePath || `/${task}`}
+    />
+  )
 }
 
-export function TaskArchiveView({ task, posts, pagination, category, basePath }: { task: TaskKey; posts: SitePost[]; pagination: SiteFeedPagination; category: string; basePath: string }) {
-  const taskConfig = getTaskConfig(task)
-  const voice = taskPageVoices[task]
-  const theme = getTaskTheme(task)
+export function TaskArchiveView({ task, posts, pagination, category, basePath, tabs = [], failed = false }: { task: TaskKey; posts: SitePost[]; pagination: TaskPage['pagination']; category: string; basePath: string; tabs?: string[]; failed?: boolean }) {
+  const voice = taskPageVoices[task] as TaskPageVoice
+  const label = getTaskConfig(task)?.label || task
   const page = pagination.page || 1
-  const label = taskConfig?.label || task
-  const categoryLabel = category === 'all' ? 'All categories' : CATEGORY_OPTIONS.find((item) => item.slug === category)?.name || category
+  const pagerClass = 'inline-flex h-12 items-center rounded-full bg-[var(--slot4-panel-bg)] px-6 font-medium transition-colors hover:bg-[var(--slot4-accent-soft)] hover:text-[var(--slot4-accent)]'
+  // Keep the open category visible even when it isn't one of the busiest.
+  const visibleTabs = category === 'all' || tabs.includes(category) ? tabs : [category, ...tabs].slice(0, 6)
 
   return (
     <EditableSiteShell>
-      <main style={taskThemeStyle(task)} className="min-h-screen bg-[var(--tk-bg)] text-[var(--tk-text)]">
-        <header className="relative overflow-hidden border-b border-[var(--tk-line)]">
-          <div className="pointer-events-none absolute inset-x-0 -top-40 h-96 bg-[radial-gradient(60%_60%_at_50%_0%,var(--tk-glow),transparent_70%)]" />
-          <div className="relative mx-auto max-w-[var(--editable-container)] px-6 py-20 sm:py-28 lg:px-8">
-            <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.34em] text-[var(--tk-accent)]">
-              <span>{theme.kicker}</span>
-              <span className="h-1 w-1 rounded-full bg-[var(--tk-accent)] opacity-50" />
-              <span className="text-[var(--tk-muted)]">{label}</span>
-            </div>
-            <h1 className="editable-display mt-6 max-w-3xl text-balance text-[2.5rem] font-semibold leading-[1.06] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-              {voice?.headline || `Browse ${label}`}
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-[var(--tk-muted)]">{voice?.description || theme.note}</p>
-            {voice?.chips?.length ? (
-              <div className="mt-8 flex flex-wrap gap-2.5">
-                {voice.chips.map((chip) => (
-                  <span key={chip} className="rounded-full border border-[var(--tk-line)] bg-[var(--tk-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--tk-muted)]">{chip}</span>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="mt-12 flex flex-col gap-4 border-t border-[var(--tk-line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-[var(--tk-muted)]">
-                <span className="font-semibold text-[var(--tk-text)]">{posts.length}</span> {posts.length === 1 ? 'post' : 'posts'} · {categoryLabel}
-              </p>
-              <form action={basePath} className="flex items-center gap-2.5">
-                <div className="relative">
-                  <select
-                    name="category"
-                    defaultValue={category}
-                    className="h-11 appearance-none rounded-full border border-[var(--tk-line)] bg-[var(--tk-surface)] pl-4 pr-10 text-sm font-medium text-[var(--tk-text)] outline-none transition focus:border-[var(--tk-accent)]"
-                    aria-label={voice?.filterLabel || 'Filter category'}
-                  >
-                    <option value="all">All categories</option>
-                    {CATEGORY_OPTIONS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tk-muted)]" />
-                </div>
-                <button className="inline-flex h-11 items-center rounded-full bg-[var(--tk-accent)] px-5 text-sm font-semibold text-[var(--tk-on-accent)] transition hover:opacity-90">Apply</button>
-              </form>
-            </div>
-          </div>
+      <main style={taskThemeStyle(task)} className="bg-[var(--tk-bg)] text-[var(--tk-text)]">
+        <header className="px-5 pb-12 pt-12 sm:px-8 sm:pt-16">
+          <PageIntro note={voice.eyebrow} title={voice.headline} accent={voice.accent} description={voice.description} />
         </header>
 
-        <section className="mx-auto max-w-[var(--editable-container)] px-6 py-16 sm:py-20 lg:px-8">
-          {posts.length ? (
-            <div className={taskGrid[task]}>
-              {posts.map((post, index) => <ArchivePostCard key={post.id || post.slug} post={post} task={task} basePath={basePath} index={index} />)}
-            </div>
-          ) : (
-            <div className="mx-auto max-w-xl rounded-[var(--tk-radius)] border border-dashed border-[var(--tk-line)] bg-[var(--tk-surface)] px-8 py-16 text-center">
-              <Search className="mx-auto h-7 w-7 text-[var(--tk-muted)]" />
-              <h2 className="editable-display mt-5 text-2xl font-semibold tracking-[-0.02em]">Nothing here yet</h2>
-              <p className="mt-2 text-sm leading-6 text-[var(--tk-muted)]">Try another category, or check back after new {label.toLowerCase()} are published.</p>
-            </div>
-          )}
+        <section className="mx-auto max-w-[1304px] px-3 pb-16 sm:px-8 sm:pb-24">
+          <div className={tabBarClass}>
+            <nav aria-label="Categories" className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+              <Link href={basePath} aria-current={category === 'all' ? 'page' : undefined} className={tabClass(category === 'all')}><LayoutGrid className="h-4 w-4" /> All</Link>
+              {visibleTabs.map((slug) => (
+                <Link key={slug} href={pageHref(basePath, slug, 1)} aria-current={category === slug ? 'page' : undefined} className={tabClass(category === slug)}>
+                  <CategoryIcon slug={slug} className="h-4 w-4" /> {categoryName(slug)}
+                </Link>
+              ))}
+            </nav>
+            <form action={basePath} className="flex shrink-0 gap-1.5">
+              <div className="relative flex-1">
+                <select key={category} name="category" defaultValue={category} aria-label={voice.filterLabel} className="h-12 w-full appearance-none rounded-full bg-white pl-5 pr-11 text-base outline-none sm:text-sm lg:w-[200px]">
+                  <option value="all">All categories</option>
+                  {CATEGORY_OPTIONS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tk-muted)]" />
+              </div>
+              <button className="h-12 rounded-full bg-white px-5 text-sm font-medium transition-colors hover:text-[var(--tk-accent)]">Apply</button>
+            </form>
+          </div>
 
-          {posts.length ? (
-            <nav className="mt-16 flex items-center justify-center gap-3 text-sm">
-              {pagination.hasPrevPage ? <Link href={pageHref(basePath, category, page - 1)} className="rounded-full border border-[var(--tk-line)] px-5 py-2.5 font-medium transition hover:border-[var(--tk-accent)]">Previous</Link> : null}
-              <span className="rounded-full border border-[var(--tk-line)] bg-[var(--tk-surface)] px-5 py-2.5 font-medium text-[var(--tk-muted)]">Page {page} of {pagination.totalPages || 1}</span>
-              {pagination.hasNextPage ? <Link href={pageHref(basePath, category, page + 1)} className="rounded-full border border-[var(--tk-line)] px-5 py-2.5 font-medium transition hover:border-[var(--tk-accent)]">Next</Link> : null}
+          <div className="mt-10">
+            {posts.length ? (
+              <div className={taskGrid[task]}>
+                {posts.map((post, index) => <ArchivePostCard key={post.id || post.slug} post={post} task={task} basePath={basePath} index={index} />)}
+              </div>
+            ) : failed ? (
+              <FeedUnavailable retryHref={pageHref(basePath, category, page)} />
+            ) : (
+              <div className="rounded-2xl bg-[var(--tk-raised)] px-6 py-16 text-center">
+                <Search className="mx-auto h-7 w-7 text-[var(--tk-accent)]" />
+                <h2 className="mt-4 text-xl font-medium">Nothing in {category === 'all' ? label.toLowerCase() : categoryName(category)} yet</h2>
+                <p className="mt-2 text-sm text-[var(--tk-muted)]">Try another category or go back to everything.</p>
+                <Link href={basePath} className="mt-6 inline-flex h-12 items-center rounded-full bg-[var(--tk-accent)] px-7 text-sm font-medium text-white">Show all</Link>
+              </div>
+            )}
+          </div>
+
+          {page > 1 || pagination.hasNextPage ? (
+            <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-3 text-sm">
+              {pagination.hasPrevPage ? <Link href={pageHref(basePath, category, page - 1)} className={pagerClass}>Previous</Link> : null}
+              <span className="px-3 text-[var(--tk-muted)]">Page {page}</span>
+              {pagination.hasNextPage ? <Link href={pageHref(basePath, category, page + 1)} className={pagerClass}>Next</Link> : null}
             </nav>
           ) : null}
         </section>
@@ -181,67 +188,13 @@ export function TaskArchiveView({ task, posts, pagination, category, basePath }:
 
 function ArchivePostCard({ post, task, basePath, index }: { post: SitePost; task: TaskKey; basePath: string; index: number }) {
   const href = `${basePath}/${post.slug}` || buildPostUrl(task, post.slug)
-  if (task === 'listing') return <ListingArchiveCard post={post} href={href} />
+  if (task === 'listing') return <ListingCard card={toCard(post, 'listing')} />
   if (task === 'classified') return <ClassifiedArchiveCard post={post} href={href} />
   if (task === 'image') return <ImageArchiveCard post={post} href={href} index={index} />
   if (task === 'sbm') return <BookmarkArchiveCard post={post} href={href} index={index} />
   if (task === 'pdf') return <PdfArchiveCard post={post} href={href} />
   if (task === 'profile') return <ProfileArchiveCard post={post} href={href} />
-  return <ArticleArchiveCard post={post} href={href} index={index} />
-}
-
-function CardArrow({ label }: { label: string }) {
-  return (
-    <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--tk-accent)]">
-      {label}
-      <ArrowUpRight className="h-4 w-4 transition duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-    </span>
-  )
-}
-
-function ArticleArchiveCard({ post, href, index }: { post: SitePost; href: string; index: number }) {
-  const image = getImage(post)
-  const category = getCategory(post, 'Article')
-  return (
-    <Link href={href} className={`${cardBase} overflow-hidden`}>
-      <div className="aspect-[16/10] overflow-hidden bg-[var(--tk-raised)]">
-        <img src={image} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
-      </div>
-      <div className="p-6 sm:p-7">
-        <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--tk-accent)]">
-          <span>{category}</span>
-          <span className="text-[var(--tk-muted)]">· No. {String(index + 1).padStart(2, '0')}</span>
-        </div>
-        <h2 className="editable-display mt-3 text-2xl font-semibold leading-snug tracking-[-0.02em]">{post.title}</h2>
-        <p className="mt-3 line-clamp-2 text-[15px] leading-7 text-[var(--tk-muted)]">{getSummary(post)}</p>
-        <CardArrow label="Read article" />
-      </div>
-    </Link>
-  )
-}
-
-function ListingArchiveCard({ post, href }: { post: SitePost; href: string }) {
-  const logo = getImages(post)[0]
-  const location = getField(post, ['location', 'address', 'city'])
-  const phone = getField(post, ['phone', 'telephone', 'mobile'])
-  const website = getField(post, ['website', 'url'])
-  return (
-    <Link href={href} className={`${cardBase} flex items-center gap-5 p-5 sm:p-6`}>
-      <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[1rem] border border-[var(--tk-line)] bg-[var(--tk-raised)]">
-        {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : <BriefcaseBusiness className="h-9 w-9 text-[var(--tk-muted)]" />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="editable-display truncate text-xl font-semibold tracking-[-0.02em]">{post.title}</h2>
-        <p className="mt-2 line-clamp-1 text-sm leading-6 text-[var(--tk-muted)]">{getSummary(post)}</p>
-        <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium text-[var(--tk-muted)]">
-          {location ? <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-[var(--tk-accent)]" /> {location}</span> : null}
-          {phone ? <span className="inline-flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-[var(--tk-accent)]" /> {phone}</span> : null}
-          {website ? <span className="inline-flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-[var(--tk-accent)]" /> Website</span> : null}
-        </div>
-      </div>
-      <ArrowUpRight className="h-5 w-5 shrink-0 text-[var(--tk-muted)] transition group-hover:text-[var(--tk-accent)]" />
-    </Link>
-  )
+  return <ArticleCard card={toCard(post, 'article')} />
 }
 
 function ClassifiedArchiveCard({ post, href }: { post: SitePost; href: string }) {
